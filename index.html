@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="id" data-circadian="malam-perak">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipeline Menulis — No Home For A Stranger (Nod-Krai Moonlit Edition)</title>
+  <meta name="description" content="Dashboard pipeline menulis & kontinuitas No Home For A Stranger — edisi Nod-Krai Moonlit, siap deploy HTTPS." />
+
+  <!-- Tipografi Editorial: Cormorant Garamond, Plus Jakarta Sans, JetBrains Mono (fallback sistem aman) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheet Modular -->
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       DEKORASI ATMOSFERIK FIXED (z-index: 0, pointer-events: none)
+       Berhenti otomatis saat body.reduce-motion atau prefers-reduced-motion
+       ===================================================================== -->
+
+  <!-- Lapis 0: Filter Film Grain Editorial Monokrom (SVG feTurbulence, tanpa base64) -->
+  <svg class="grain-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="editorialGrainFilter" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+    </defs>
+  </svg>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Lapis 1: Bintang Statis & Kelip Lembut -->
+  <div class="starfield" aria-hidden="true"></div>
+  <div class="star-twinkle" aria-hidden="true"></div>
+
+  <!-- Lapis 2: Aurora Kuuvahki (3 pita cahaya lembut) -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-ribbon aurora-a"></div>
+    <div class="aurora-ribbon aurora-b"></div>
+    <div class="aurora-ribbon aurora-c"></div>
+  </div>
+
+  <!-- Lapis 3: Meteor Langka (dipicu acak setiap 16–38 detik via JS) -->
+  <div class="meteor-layer" id="meteorLayer" aria-hidden="true"></div>
+
+  <!-- Lapis 4: Partikel Kuuvahki Perak & Cyan (15 titik ringan) -->
+  <div class="kuuvahki-particles" id="kuuvahkiParticles" aria-hidden="true">
+    <span class="kv-dot"></span><span class="kv-dot"></span><span class="kv-dot"></span>
+    <span class="kv-dot"></span><span class="kv-dot"></span><span class="kv-dot"></span>
+    <span class="kv-dot"></span><span class="kv-dot"></span><span class="kv-dot"></span>
+    <span class="kv-dot"></span><span class="kv-dot"></span><span class="kv-dot"></span>
+    <span class="kv-dot"></span><span class="kv-dot"></span><span class="kv-dot"></span>
+  </div>
+
+  <!-- Lapis 5: Bulan Dinamis & Astrolabe Nod-Krai (Fase mengikuti % progres ceklis) -->
+  <div class="sky-moon-wrap" aria-hidden="true">
+    <svg viewBox="0 0 340 340" width="340" height="340" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="moonGlowGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#e3ecff" stop-opacity="0.46" />
+          <stop offset="46%" stop-color="#8ec7d9" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="moonSurfaceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f4f6fc" />
+          <stop offset="55%" stop-color="#ccd8eb" />
+          <stop offset="100%" stop-color="#9cb9c9" />
+        </linearGradient>
+        <!-- Mask bayangan bulan dinamis diperbarui via app.js -->
+        <mask id="moonPhaseMask">
+          <rect x="0" y="0" width="340" height="340" fill="#000000" />
+          <path id="moonLitPath" d="M 170 98 A 72 72 0 0 0 170 242 A 51.84 72 0 0 1 170 98 Z" fill="#ffffff" />
+        </mask>
+      </defs>
+
+      <!-- Pendar ambient bulan (opasitas meningkat saat menuju 100%) -->
+      <circle id="moonGlowCircle" cx="170" cy="170" r="154" fill="url(#moonGlowGrad)" opacity="0.52" />
+
+      <!-- Cincin astrolabe tipis -->
+      <g class="moon-ring-spin" opacity="0.30">
+        <circle cx="170" cy="170" r="118" stroke="#b9c8e6" stroke-width="0.8" stroke-dasharray="5 10" />
+        <circle cx="170" cy="170" r="98" stroke="#d5a3b5" stroke-width="0.6" stroke-dasharray="2 16" />
+        <circle cx="170" cy="52" r="2.2" fill="#e5ecf8" />
+        <circle cx="170" cy="288" r="1.8" fill="#d5a3b5" />
+        <circle cx="52" cy="170" r="2" fill="#82bdcc" />
+      </g>
+
+      <!-- Siluet sisi gelap (earthshine sangat tipis agar bentuk bulan tetap elegan) -->
+      <circle cx="170" cy="170" r="72" fill="#b8c9e0" opacity="0.065" />
+      <circle cx="170" cy="170" r="72" stroke="#dce6f7" stroke-width="0.6" opacity="0.16" />
+
+      <!-- Permukaan terang bulan dimasker secara real-time -->
+      <circle cx="170" cy="170" r="72" fill="url(#moonSurfaceGrad)" mask="url(#moonPhaseMask)" opacity="0.90" />
+
+      <!-- Titik bintang vektor halus di dekat bulan -->
+      <path d="M104 106 L105.6 112 L111.6 113.6 L105.6 115.2 L104 121.2 L102.4 115.2 L96.4 113.6 L102.4 112 Z" fill="#e8d4dd" opacity="0.66" />
+      <path d="M242 118 L243.2 122 L247.2 123.2 L243.2 124.4 L242 128.4 L240.8 124.4 L236.8 123.2 L240.8 122 Z" fill="#9ccad8" opacity="0.58" />
+    </svg>
+  </div>
+
+  <!-- Lapis 6: 3 Lapis Awan Vektor Horizontal (Seamless Dual-Tile 200% Width) -->
+  <div class="clouds-layer" aria-hidden="true">
+    <div class="cloud-band cloud-band-upper">
+      <div class="cloud-track cloud-drift-slow">
+        <svg viewBox="0 0 2400 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cloudUpperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#dfe8f7" stop-opacity="0.12" />
+              <stop offset="55%" stop-color="#8ab3c9" stop-opacity="0.05" />
+              <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+            </linearGradient>
+            <g id="cirrusTile">
+              <path d="M40 96 C95 72, 165 58, 225 74 C265 44, 345 46, 392 78 C452 72, 515 88, 560 108 C470 116, 375 110, 290 114 C205 118, 110 116, 40 96 Z" fill="url(#cloudUpperGrad)" />
+              <path d="M620 144 C685 118, 760 116, 822 132 C875 94, 975 96, 1035 130 C1085 124, 1138 136, 1170 152 C1085 162, 975 158, 865 162 C765 166, 680 160, 620 144 Z" fill="url(#cloudUpperGrad)" opacity="0.82" />
+              <path d="M310 202 C365 186, 430 184, 488 198 C525 180, 578 182, 620 204 C548 214, 402 214, 310 202 Z" fill="url(#cloudUpperGrad)" opacity="0.62" />
+            </g>
+          </defs>
+          <use href="#cirrusTile" x="0" y="0" />
+          <use href="#cirrusTile" x="1200" y="0" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cloud-band cloud-band-mid">
+      <div class="cloud-track cloud-drift-mid">
+        <svg viewBox="0 0 2400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cloudMidGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7eb8c9" stop-opacity="0.07" />
+              <stop offset="50%" stop-color="#aba3c7" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#cfa1b2" stop-opacity="0.02" />
+            </linearGradient>
+            <g id="midMistTile">
+              <path d="M20 120 C90 88, 185 82, 268 106 C330 68, 445 64, 515 104 C575 94, 650 108, 700 132 C610 150, 468 152, 330 148 C195 144, 90 142, 20 120 Z" fill="url(#cloudMidGradA)" />
+              <path d="M710 226 C770 198, 845 190, 912 208 C960 176, 1045 178, 1102 208 C1138 206, 1168 214, 1190 228 C1110 246, 975 248, 855 244 C785 242, 738 238, 710 226 Z" fill="url(#cloudMidGradA)" opacity="0.78" />
+            </g>
+          </defs>
+          <use href="#midMistTile" x="0" y="0" />
+          <use href="#midMistTile" x="1200" y="0" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cloud-band cloud-band-lower">
+      <div class="cloud-track cloud-drift-sea">
+        <svg viewBox="0 0 2400 240" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cloudSeaBack" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#607ea3" stop-opacity="0.11" />
+              <stop offset="35%" stop-color="#1f2d47" stop-opacity="0.20" />
+              <stop offset="100%" stop-color="#050811" stop-opacity="0.50" />
+            </linearGradient>
+            <linearGradient id="cloudSeaFront" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#8ec1d1" stop-opacity="0.09" />
+              <stop offset="28%" stop-color="#18243b" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#050811" stop-opacity="0.62" />
+            </linearGradient>
+            <path id="seaWaveBack" d="M0 112 C95 112, 130 62, 235 66 C320 69, 360 104, 460 98 C550 92, 600 44, 715 48 C820 52, 875 94, 980 88 C1070 83, 1118 112, 1200 112 L1200 240 L0 240 Z" />
+            <path id="seaWaveFront" d="M0 152 C110 152, 165 110, 290 118 C400 125, 455 156, 565 142 C675 128, 740 94, 860 108 C975 121, 1075 152, 1200 152 L1200 240 L0 240 Z" />
+          </defs>
+          <use href="#seaWaveBack" x="0" y="0" fill="url(#cloudSeaBack)" />
+          <use href="#seaWaveBack" x="1200" y="0" fill="url(#cloudSeaBack)" />
+          <use href="#seaWaveFront" x="0" y="0" fill="url(#cloudSeaFront)" />
+          <use href="#seaWaveFront" x="1200" y="0" fill="url(#cloudSeaFront)" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lapis 7: Siluet Cakrawala Dasar Layar (Pegunungan salju, menara observatorium & reruntuhan Frostmoon) -->
+  <div class="horizon-silhouette" aria-hidden="true">
+    <svg viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="horizonMist" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#a8bdd6" stop-opacity="0.16" />
+          <stop offset="48%" stop-color="#4e6380" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <!-- Punggung pegunungan bersalju jauh -->
+      <path d="M0 190 L110 132 L185 158 L275 94 L350 134 L430 118 L525 162 L630 138 L745 104 L835 148 L920 122 L1015 150 L1120 88 L1205 130 L1295 108 L1385 148 L1440 132 L1440 220 L0 220 Z" fill="#9db2cb" opacity="0.24" />
+      <!-- Punggung bukit depan + garis reruntuhan Frostmoon & menara observatorium tua -->
+      <path d="M0 220 L0 176 L95 162 L195 182 L290 156 L380 178 L470 166 L560 184 L685 170 L810 188 L955 168 L1080 178 L1190 160 L1320 178 L1440 164 L1440 220 Z" fill="#090f1d" opacity="0.88" />
+      <!-- Menara observatorium tua di kiri -->
+      <g fill="#0c1426" stroke="#b9c9de" stroke-width="0.6" stroke-opacity="0.28">
+        <path d="M180 182 L188 118 L194 114 L208 114 L214 118 L222 182 Z" />
+        <path d="M186 114 A15 15 0 0 1 216 114 Z" />
+        <line x1="201" y1="99" x2="201" y2="82" stroke="#c8d8ed" stroke-width="1" stroke-opacity="0.4" />
+        <line x1="196" y1="90" x2="210" y2="78" stroke="#c8d8ed" stroke-width="0.9" stroke-opacity="0.32" />
+      </g>
+      <!-- Reruntuhan lengkung Frostmoon di sisi kanan -->
+      <g fill="#0b1222" stroke="#a6bdd9" stroke-width="0.6" stroke-opacity="0.25">
+        <path d="M1110 178 L1110 120 L1120 120 L1120 178 Z" />
+        <path d="M1146 178 L1146 108 L1156 108 L1156 178 Z" />
+        <path d="M1182 178 L1182 132 L1190 132 L1190 178 Z" />
+        <path d="M1114 124 Q1133 96 1152 112" fill="none" stroke="#c2d6ee" stroke-width="1" stroke-opacity="0.32" />
+        <circle cx="1151" cy="84" r="7" fill="none" stroke="#d9e5f5" stroke-width="0.7" stroke-opacity="0.28" />
+        <circle cx="1151" cy="84" r="1.4" fill="#d9e5f5" opacity="0.38" />
+      </g>
+      <!-- Kabut tipis cakrawala -->
+      <rect x="0" y="150" width="1440" height="70" fill="url(#horizonMist)" />
+    </svg>
+  </div>
+
+  <!-- Container Percikan Partikel Mikro Ceklis (dibuang otomatis setelah animasi selesai) -->
+  <div class="spark-layer" id="sparkLayer" aria-hidden="true"></div>
+
+  <!-- =====================================================================
+       PUSTAKA IKON SVG MONOLINE SERAGAM (fill="none", stroke="currentColor", stroke-width="1.6")
+       Digunakan untuk seluruh antarmuka dan fallback 7 lambang elemen
+       ===================================================================== -->
+  <svg width="0" height="0" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Ikon Antarmuka -->
+      <symbol id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+      </symbol>
+      <symbol id="ico-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </symbol>
+      <symbol id="ico-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" />
+      </symbol>
+      <symbol id="ico-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+        <path d="M2 12l10 5 10-5" />
+        <path d="M2 17l10 5 10-5" />
+      </symbol>
+      <symbol id="ico-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </symbol>
+      <symbol id="ico-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      </symbol>
+      <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="20" y1="20" x2="16.2" y2="16.2" />
+      </symbol>
+      <symbol id="ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="11" height="11" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </symbol>
+      <symbol id="ico-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </symbol>
+      <symbol id="ico-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.5l-1.9-5.4L5 10.2l5.1-1.9L12 3z" />
+        <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+      </symbol>
+      <symbol id="ico-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </symbol>
+      <symbol id="ico-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      </symbol>
+      <symbol id="ico-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </symbol>
+      <symbol id="ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </symbol>
+      <symbol id="ico-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </symbol>
+      <symbol id="ico-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="8" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="13" x2="15" y2="15" />
+        <line x1="9" y1="2" x2="15" y2="2" />
+      </symbol>
+      <symbol id="ico-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="6 4 20 12 6 20 6 4" />
+      </symbol>
+      <symbol id="ico-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="5" x2="8" y2="19" />
+        <line x1="16" y1="5" x2="16" y2="19" />
+      </symbol>
+      <symbol id="ico-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M19 5a9 9 0 0 1 0 14" />
+      </symbol>
+      <symbol id="ico-volume-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </symbol>
+      <symbol id="ico-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </symbol>
+      <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </symbol>
+      <symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </symbol>
+      <symbol id="ico-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+      </symbol>
+      <symbol id="ico-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="13 6 19 12 13 18" />
+      </symbol>
+      <symbol id="ico-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15.5 14" />
+      </symbol>
+      <symbol id="ico-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="8.5" cy="9.5" r="1.5" />
+        <path d="M21 15l-5-5L5 20" />
+      </symbol>
+      <symbol id="ico-command" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 0 0 0-6z" />
+      </symbol>
+      <symbol id="ico-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="8" y1="13" x2="16" y2="13" />
+        <line x1="8" y1="17" x2="13" y2="17" />
+      </symbol>
+      <symbol id="ico-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </symbol>
+      <symbol id="ico-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9" />
+        <polyline points="9 21 3 21 3 15" />
+        <line x1="21" y1="3" x2="14" y2="10" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </symbol>
+      <symbol id="ico-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 14 10 14 10 20" />
+        <polyline points="20 10 14 10 14 4" />
+        <line x1="14" y1="10" x2="21" y2="3" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </symbol>
+      <symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+      </symbol>
+      <symbol id="ico-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+        <line x1="16" y1="8" x2="2" y2="22" />
+        <line x1="17.5" y1="15" x2="9" y2="15" />
+      </symbol>
+      <symbol id="ico-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+      </symbol>
+
+      <!-- Fallback SVG Monoline Inline untuk 7 Elemen -->
+      <symbol id="svg-el-anemo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.5c2.8-2.4 6.2-2.2 8.2.2 1.2 1.4 2.4 1.6 4.4.8 1.5-.6 2.8-1.9 3.4-3.3" />
+        <path d="M3 13.8c3.6-1.8 6.4-.8 8.4 1.5 1.8 2 4.6 2.1 7.1.3" />
+        <path d="M8.5 5.4c1.9-1.8 4.4-1.7 5.8 0" />
+        <path d="M12 18l-1.5 1.8L12 21.5l1.5-1.7L12 18z" />
+      </symbol>
+      <symbol id="svg-el-geo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 21 12 12 22 3 12 12 2" />
+        <polygon points="12 7 16.5 12 12 17 7.5 12 12 7" />
+        <line x1="12" y1="10.2" x2="12" y2="13.8" />
+      </symbol>
+      <symbol id="svg-el-electro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" stroke-dasharray="14 6" />
+        <path d="M13 5.5L8.5 12.5h4l-1.5 6 4.5-7h-4L13 5.5z" />
+      </symbol>
+      <symbol id="svg-el-dendro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21c-4.8-2.6-7.5-6.6-7.5-11.2 0-2.6 2-4.6 4.4-4.6 1.2 0 2.3.5 3.1 1.4.8-.9 1.9-1.4 3.1-1.4 2.4 0 4.4 2 4.4 4.6 0 4.6-2.7 8.6-7.5 11.2z" />
+        <path d="M12 21V9" />
+        <path d="M12 14l3-2.5M12 12.2L9 10" />
+        <path d="M12 3.2v1.6" />
+      </symbol>
+      <symbol id="svg-el-hydro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.8C12 2.8 5.5 10.2 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.8 12 2.8z" />
+        <path d="M9.2 15.2a3.2 3.2 0 0 0 3.2 2.8" />
+        <circle cx="15" cy="6.2" r="0.9" />
+      </symbol>
+      <symbol id="svg-el-pyro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5c2.2 3 4.2 5.1 4.2 8.2 0 1.4-.5 2.5-1.2 3.2.5-.4.9-1 .9-1.9 1.4 1.2 2.6 3 2.6 5.1A6.5 6.5 0 0 1 5.5 17c0-3.1 2-5.4 4-7.1 0 1.3.5 2.2 1.2 2.7-.5-2.6 0-6.8 1.3-10.1z" />
+        <path d="M12 20a2.6 2.6 0 0 0 2.6-2.6c0-1.2-.8-2.2-2.6-3.4-1.8 1.2-2.6 2.2-2.6 3.4A2.6 2.6 0 0 0 12 20z" />
+      </symbol>
+      <symbol id="svg-el-cryo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="2.5" x2="12" y2="21.5" />
+        <line x1="3.8" y1="7.2" x2="20.2" y2="16.8" />
+        <line x1="20.2" y1="7.2" x2="3.8" y2="16.8" />
+        <polygon points="12 8.2 15.3 10.1 15.3 13.9 12 15.8 8.7 13.9 8.7 10.1 12 8.2" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- =====================================================================
+       APLIKASI UTAMA
+       ===================================================================== -->
+  <div class="app">
+
+    <!-- HERO BANNER -->
+    <header class="hero">
+      <div class="hero-main">
+        <div class="hero-badge-row">
+          <span class="pill cyan"><svg class="ico"><use href="#ico-spark" /></svg> Nod-Krai Moonlit Vault</span>
+          <span class="pill rose">No Home For A Stranger</span>
+          <span class="pill"> • Ruang Kerja Morenai</span>
+        </div>
+
+        <h1>Pipeline Menulis <span class="accent">&amp;</span> Kontinuitas</h1>
+        <p class="hero-sub">
+          Pusat kontrol ringkas untuk alur <strong>Makro (Arc) → Meso (Act) → Mikro (Scene &amp; Chapter)</strong>, diselaraskan dengan 7 lambang elemen di bawah langit bulan sabit Nod-Krai. Ceklis persisten, peta skrip Python/BAT, generator perintah, tracker bab, scratchpad kata jangkar, dan jalur darurat retcon — siap dipakai secara online.
+        </p>
+
+        <div class="hero-metrics">
+          <div class="progress-box">
+            <div class="progress-label">
+              <span>Progres Ceklis Total</span>
+              <strong id="globalProgressText">0 / 35 (0%)</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="globalProgressBar"></div>
+            </div>
+          </div>
+          <div class="hero-btns">
+            <button type="button" class="btn primary" data-action="expand-all"><svg class="ico"><use href="#ico-expand" /></svg> Buka Semua</button>
+            <button type="button" class="btn" data-action="collapse-all"><svg class="ico"><use href="#ico-collapse" /></svg> Tutup Semua</button>
+            <button type="button" class="btn" id="motionToggleBtn" data-action="toggle-motion"><svg class="ico"><use href="#ico-activity" /></svg> <span>Animasi: Aktif</span></button>
+            <button type="button" class="btn" data-action="export-json" title="Unduh backup JSON seluruh data"><svg class="ico"><use href="#ico-download" /></svg> Export</button>
+            <button type="button" class="btn" data-action="trigger-import" title="Pulihkan data dari file backup JSON"><svg class="ico"><use href="#ico-upload" /></svg> Import</button>
+            <button type="button" class="btn rose" data-action="open-reset-modal"><svg class="ico"><use href="#ico-refresh" /></svg> Reset Semua</button>
+          </div>
+        </div>
+        <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+      </div>
+
+      <!-- Pendamping Chibi Columbina -->
+      <div class="columbina-stage" id="columbinaStage">
+        <button type="button" class="columbina-bubble" id="columbinaBubble" title="Klik saat mengetik untuk tampilkan penuh, klik lagi untuk ganti pesan" aria-live="polite">
+          <span class="bubble-text" id="columbinaBubbleText"></span><span class="type-cursor" aria-hidden="true"></span>
+        </button>
+
+        <div class="columbina-perch">
+          <img
+            id="columbinaImg"
+            class="columbina-img columbina-float"
+            src="./assets/Chibi_Columbina.gif"
+            alt="Chibi Columbina menjaga pipeline malam"
+            title="Klik untuk pengingat dari Columbina"
+          />
+          <div class="columbina-fallback" id="columbinaFallback" hidden>
+            <span class="fallback-title"><svg class="ico"><use href="#ico-moon" /></svg> <strong>Chibi_Columbina.gif</strong></span>
+            <span class="fallback-note">File belum ditemukan di <code>./assets/</code>. Muat sementara untuk sesi ini:</span>
+            <button type="button" class="btn sm rose" data-action="pick-columbina"><svg class="ico"><use href="#ico-image" /></svg> Pilih GIF / JPG</button>
+          </div>
+          <input type="file" id="gifPicker" accept="image/gif,image/jpeg,image/png,image/webp,image/*" hidden />
+        </div>
+
+        <div class="columbina-controls">
+          <button type="button" class="micro-link" data-action="cycle-columbina-mode" title="Ganti mode tampilan GIF/JPG">Mode: <span id="columbinaModeLabel">Transparan</span></button>
+          <span class="sep-dot" aria-hidden="true"></span>
+          <button type="button" class="micro-link" data-action="pick-columbina" title="Pilih file gambar sementara">Ganti</button>
+          <span class="sep-dot" aria-hidden="true"></span>
+          <button type="button" class="micro-link" data-action="next-whisper" title="Ganti bisikan pengingat"><svg class="ico xs"><use href="#ico-refresh" /></svg> Bisikan</button>
+          <span class="sep-dot" aria-hidden="true"></span>
+          <button type="button" class="micro-link lore-trigger" data-action="random-lore" title="Dengar fakta Teyvat & Three Moons"><svg class="ico xs"><use href="#ico-spark" /></svg> Lore baru</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVIGASI UTAMA: Segmented Control Simetris + Pemisah + Cari & Ctrl+K -->
+    <nav class="nav-shell" aria-label="Navigasi Pipeline">
+      <div class="tabs-track" role="tablist" aria-label="Bagian Dashboard">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="workflow"><svg class="ico"><use href="#ico-moon" /></svg><span>Alur Utama</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="workspace"><svg class="ico"><use href="#ico-grid" /></svg><span>Meja Kerja</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="quick"><svg class="ico"><use href="#ico-zap" /></svg><span>Contekan &amp; Aset</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="scripts"><svg class="ico"><use href="#ico-layers" /></svg><span>Peta Skrip</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="builder"><svg class="ico"><use href="#ico-terminal" /></svg><span>Perintah</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="templates"><svg class="ico"><use href="#ico-book" /></svg><span>Mode &amp; Template</span></button>
+      </div>
+
+      <span class="nav-divider" aria-hidden="true"></span>
+
+      <div class="nav-tools">
+        <div class="search-wrap">
+          <svg class="ico search-ico"><use href="#ico-search" /></svg>
+          <input type="search" id="searchInput" placeholder="Cari langkah, skrip, mode..." aria-label="Cari di seluruh halaman" autocomplete="off" />
+          <button type="button" class="search-clear" id="searchClear" aria-label="Hapus pencarian" hidden><svg class="ico xs"><use href="#ico-close" /></svg></button>
+        </div>
+        <button type="button" class="cmdk-trigger" data-action="open-cmdk" title="Buka Command Palette (Ctrl+K)">
+          <svg class="ico xs"><use href="#ico-command" /></svg>
+          <kbd>Ctrl+K</kbd>
+        </button>
+      </div>
+    </nav>
+
+    <!-- BILAH FOCUS TIMER RINGKAS (Aktif lintas semua tab) -->
+    <section class="timer-bar" aria-label="Focus Timer Menulis">
+      <div class="timer-left">
+        <span class="timer-badge" id="timerModeBadge"><svg class="ico xs"><use href="#ico-timer" /></svg> <span id="timerModeLabel">Fokus</span></span>
+        <span class="timer-clock" id="timerDisplay" aria-live="off">25:00</span>
+        <div class="timer-presets" role="group" aria-label="Preset durasi timer">
+          <button type="button" class="chip sm active" data-timer-preset="25" data-timer-mode="focus">25m</button>
+          <button type="button" class="chip sm" data-timer-preset="35" data-timer-mode="focus">35m</button>
+          <button type="button" class="chip sm" data-timer-preset="45" data-timer-mode="focus">45m</button>
+          <button type="button" class="chip sm" data-timer-preset="5" data-timer-mode="break">Istirahat 5m</button>
+        </div>
+      </div>
+      <div class="timer-actions">
+        <button type="button" class="btn sm primary" id="timerStartBtn" data-action="timer-toggle"><svg class="ico xs"><use href="#ico-play" /></svg> <span>Mulai</span></button>
+        <button type="button" class="btn sm" data-action="timer-reset" title="Kembalikan ke awal preset"><svg class="ico xs"><use href="#ico-refresh" /></svg> Reset</button>
+        <button type="button" class="btn sm icon-only" id="timerMuteBtn" data-action="timer-toggle-mute" aria-label="Matikan atau aktifkan chime timer" title="Suara chime lembut (Web Audio API)"><svg class="ico xs"><use href="#ico-volume" /></svg></button>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         TAB 1: ALUR UTAMA (Catatan Sesi, Hierarki Canon, Flow Ribbon, 7 Kartu Siklus)
+         ================================================================= -->
+    <main>
+      <section class="tab-panel active" id="tab-workflow" role="tabpanel">
+        <div class="session-strip">
+          <div class="card">
+            <h2 class="card-title"><svg class="ico"><use href="#ico-feather" /></svg> Catatan Target Sesi Ini <span class="pill rose mini">Tersimpan otomatis</span></h2>
+            <textarea class="session-note" id="sessionNote" placeholder="Contoh: Target 01-02 • Mode: Beat_to_Prose_Domestic_Banter • Fokus: Farin & Mochi di taman istana • Cek: luka bahu kiri Eizen..."></textarea>
+          </div>
+          <div class="card">
+            <h2 class="card-title"><svg class="ico"><use href="#ico-shield" /></svg> Hierarki Canon (4 Tingkat)</h2>
+            <ul class="hierarchy-list" id="hierarchyList"></ul>
+          </div>
+        </div>
+
+        <!-- Flow Ribbon 7 Elemen dengan Progres Live & Highlight Kartu Terbuka -->
+        <div class="flow-ribbon-wrap" aria-label="Peta Siklus 7 Elemen">
+          <div class="flow-ribbon" id="flowRibbon"></div>
+        </div>
+
+        <!-- 7 Kartu Siklus Dirender Dinamis dari js/data.js -->
+        <div id="cyclesContainer"></div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 2: MEJA KERJA (Chapter Status Tracker + Beat Scratchpad Mini)
+           =============================================================== -->
+      <section class="tab-panel" id="tab-workspace" role="tabpanel">
+        <div class="workspace-grid">
+          <!-- Panel Kiri: Chapter Status Tracker -->
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h2 class="card-title"><svg class="ico"><use href="#ico-compass" /></svg> Chapter Status Tracker (Act Aktif)</h2>
+                <p class="card-sub">Pantau target bab/scene, mode <code>Beat_to_Prose</code>, dan siklus status <code>Beat → Draft → Revised → Synced</code>.</p>
+              </div>
+              <button type="button" class="btn sm primary" data-action="open-chapter-modal"><svg class="ico xs"><use href="#ico-plus" /></svg> Tambah Scene</button>
+            </div>
+
+            <!-- Penghitung Status Ringkas -->
+            <div class="tracker-summary" id="trackerSummary"></div>
+
+            <!-- Filter Status -->
+            <div class="filter-bar" id="trackerFilters">
+              <button type="button" class="chip active" data-status-filter="all">Semua</button>
+              <button type="button" class="chip" data-status-filter="Beat">Beat</button>
+              <button type="button" class="chip" data-status-filter="Draft">Draft</button>
+              <button type="button" class="chip" data-status-filter="Revised">Revised</button>
+              <button type="button" class="chip" data-status-filter="Synced">Synced</button>
+            </div>
+
+            <!-- Daftar Bab/Scene -->
+            <div class="tracker-list" id="chapterTrackerList"></div>
+          </div>
+
+          <!-- Panel Kanan: Beat Scratchpad Mini & Detektor Kata Jangkar -->
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h2 class="card-title"><svg class="ico"><use href="#ico-file" /></svg> Beat Scratchpad &amp; Detektor Jangkar</h2>
+                <p class="card-sub">Susun &amp; uji bullet beat sebelum disalin ke Obsidian. Tersimpan otomatis di browser.</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn sm primary" data-action="copy-scratchpad"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin Beat</button>
+                <button type="button" class="btn sm rose" data-action="clear-scratchpad"><svg class="ico xs"><use href="#ico-trash" /></svg> Bersihkan</button>
+              </div>
+            </div>
+
+            <textarea class="scratchpad-area" id="scratchpadInput" placeholder="- [[Eizen]] meletakkan surat tersegel di atas meja kayu sambil menggenggam pedang&#10;- [[Farin]] memperhatikan kunci kecil yang tergantung di saku jubah..."></textarea>
+
+            <div class="scratchpad-stats" aria-live="polite">
+              <span>Kata: <strong id="spWordCount">0</strong></span>
+              <span class="sep-dot" aria-hidden="true"></span>
+              <span>Baris Bullet: <strong id="spBulletCount">0</strong></span>
+              <span class="sep-dot" aria-hidden="true"></span>
+              <span>Wikilink <code>[[...]]</code>: <strong id="spWikiCount">0</strong></span>
+            </div>
+
+            <!-- Peringatan Non-Blocking Detektor Kata Jangkar -->
+            <div class="anchor-panel" id="anchorPanel" hidden>
+              <div class="anchor-head">
+                <svg class="ico xs"><use href="#ico-alert" /></svg>
+                <span>Detektor Kata Jangkar (non-blocking)</span>
+              </div>
+              <p class="anchor-desc" id="anchorMessage"></p>
+              <div class="anchor-tags" id="anchorTags"></div>
+            </div>
+
+            <div class="anchor-ok" id="anchorOk" hidden>
+              <svg class="ico xs"><use href="#ico-check" /></svg>
+              <span>Semua kata benda rawan tertukar di luar <code>[[wikilink]]</code> sudah tampak memiliki kata penjelas.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 3: CONTEKAN CEPAT & STATUS ASET ./assets/
+           =============================================================== -->
+      <section class="tab-panel" id="tab-quick" role="tabpanel">
+        <div class="grid-2" id="quickCardsGrid"></div>
+
+        <div class="callout cyan" style="margin-top: 16px;">
+          <div class="callout-title"><svg class="ico xs"><use href="#ico-folder" /></svg> <strong>Ringkasan Lokasi Folder Proyek:</strong></div>
+          <div class="path-lines">
+            <div>Root Skrip: <code class="inline">C:\Users\lenovo\Downloads\Writing Room\StoryLine\No Home For A Stranger\</code></div>
+            <div>Folder Adegan: <code class="inline">...\Unwanted Child\Scenes\Act X\</code> &nbsp;|&nbsp; Folder Catatan Memori: <code class="inline">...\Unwanted Child\Notes\</code></div>
+            <div>
+              Fallback Python (bila <code>py</code> tidak dikenali di <code>.bat</code>):
+              <code class="inline" id="pyExePath">"C:\Users\lenovo\AppData\Local\Python\pythoncore-3.15-64\python.exe"</code>
+              <button type="button" class="btn sm inline-copy" data-action="copy-id" data-copy-target="pyExePath"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin Path Python</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 14px;">
+          <div class="card-head-row">
+            <div>
+              <h2 class="card-title"><svg class="ico"><use href="#ico-image" /></svg> Cek Status 8 Aset Lokal (<code>./assets/</code>)</h2>
+              <p class="card-sub">
+                Seluruh path lokal <code>file:///</code> sudah dihapus agar kompatibel dengan HTTPS. Logo <code>element_geo.jpg</code> &amp; <code>Element_Dendro.svg</code> memakai utilitas <code>.blend-black-bg</code> (<code>mix-blend-mode: screen</code>) hingga dikonversi ke PNG transparan. Jika aset gagal dimuat, ikon SVG monoline inline tampil otomatis.
+              </p>
+            </div>
+            <button type="button" class="btn sm" data-action="recheck-assets"><svg class="ico xs"><use href="#ico-refresh" /></svg> Cek Ulang</button>
+          </div>
+          <div class="asset-grid" id="assetStatusGrid"></div>
+          <div class="code-row" style="margin-top: 12px;">
+            <div class="cmd-meta">
+              <span class="cmd-label">Satu baris PowerShell — Salin semua 8 aset dari Downloads ke folder <code>./assets/</code> proyek web ini</span>
+              <code id="psCopyAll"></code>
+            </div>
+            <button type="button" class="btn sm primary" data-action="copy-id" data-copy-target="psCopyAll"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 4: PETA SKRIP & FILE
+           =============================================================== -->
+      <section class="tab-panel" id="tab-scripts" role="tabpanel">
+        <div class="filter-bar" id="scriptFilters">
+          <button type="button" class="chip active" data-script-filter="all">Semua</button>
+          <button type="button" class="chip" data-script-filter="main">Alur Utama</button>
+          <button type="button" class="chip" data-script-filter="backup">Cadangan 0-Token / Ringan</button>
+          <button type="button" class="chip" data-script-filter="opt">Opsional / Referensi</button>
+          <button type="button" class="chip" data-script-filter="state">State Internal (Jangan Edit!)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="scriptsTable">
+            <thead>
+              <tr>
+                <th>File / Folder</th>
+                <th>Status</th>
+                <th>Kapan Dipakai</th>
+                <th>Peran &amp; Output Utama</th>
+              </tr>
+            </thead>
+            <tbody id="scriptsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="callout" style="margin-top: 14px;">
+          <svg class="ico xs inline-ico"><use href="#ico-alert" /></svg>
+          <strong>Pengingat Zona RAG:</strong> Saat mengatur LLM Hub RAG / AnythingLLM, pastikan folder <code>_backups</code>, <code>.codex_proposals_unwanted_child</code>, file <code>_Active_Chapter_Context.md</code> / <code>_Last_Director_Recall.md</code>, dan draf arsip lama <strong>tidak ikut terindeks</strong>.
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 5: GENERATOR PERINTAH POWERSHELL
+           =============================================================== -->
+      <section class="tab-panel" id="tab-builder" role="tabpanel">
+        <div class="card" style="margin-bottom: 16px;">
+          <h2 class="card-title"><svg class="ico"><use href="#ico-terminal" /></svg> Generator Perintah PowerShell Siap Salin</h2>
+          <p class="card-sub" style="margin-bottom: 14px;">
+            Ubah kode bab atau scene di bawah ini — semua perintah PowerShell langsung ikut menyesuaikan (dijalankan dari folder <code class="inline">No Home For A Stranger\</code>).
+          </p>
+          <div class="builder-inputs">
+            <div class="field-grp">
+              <label for="chapInput">Kode Bab (2 digit)</label>
+              <input id="chapInput" type="text" value="01" maxlength="4" />
+            </div>
+            <div class="field-grp">
+              <label for="sceneInput">Kode Scene Target</label>
+              <input id="sceneInput" type="text" value="01-01" maxlength="10" />
+            </div>
+            <div class="field-grp">
+              <label for="recentInput">Jumlah Recent</label>
+              <input id="recentInput" type="number" value="5" min="1" max="20" />
+            </div>
+            <div class="field-grp">
+              <label for="minWordsInput">Min Words Packer</label>
+              <input id="minWordsInput" type="number" value="50" min="10" max="500" />
+            </div>
+          </div>
+
+          <div id="cmdList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title"><svg class="ico"><use href="#ico-compass" /></svg> Perintah Perawatan (0 Token API)</h2>
+          <div id="maintenanceCmdList"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 6: 8 MODE Beat_to_Prose & TEMPLATE MARKDOWN
+           =============================================================== -->
+      <section class="tab-panel" id="tab-templates" role="tabpanel">
+        <h2 class="card-title" style="margin-bottom: 12px;"><svg class="ico"><use href="#ico-book" /></svg> Panduan 8 Mode <code>Beat_to_Prose</code> (Setara)</h2>
+        <div class="grid-modes" id="beatModesGrid" style="margin-bottom: 18px;"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head-row compact">
+              <h2 class="card-title"><svg class="ico"><use href="#ico-file" /></svg> Kerangka <em>Arc Overview</em></h2>
+              <button type="button" class="btn sm primary" data-action="copy-id" data-copy-target="tplArc"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin Markdown</button>
+            </div>
+            <pre class="code-box" id="tplArc"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-head-row compact">
+              <h2 class="card-title"><svg class="ico"><use href="#ico-compass" /></svg> Kerangka Scene (<em>Master Blueprint Act</em>)</h2>
+              <button type="button" class="btn sm primary" data-action="copy-id" data-copy-target="tplScene"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin Markdown</button>
+            </div>
+            <pre class="code-box" id="tplScene"></pre>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 14px;">
+          <div class="card-head-row compact">
+            <h2 class="card-title"><svg class="ico"><use href="#ico-layers" /></svg> Format Tempel Cara A (Pemisah Baris <code>=</code>)</h2>
+            <button type="button" class="btn sm primary" data-action="copy-id" data-copy-target="tplCaraA"><svg class="ico xs"><use href="#ico-copy" /></svg> Salin Contoh</button>
+          </div>
+          <pre class="code-box" id="tplCaraA"></pre>
+          <p class="footnote">
+            *Sisakan tepat 1 baris kosong sebelum <code>=</code> agar paragraf terakhir di atasnya tidak berubah menjadi judul H1 di pratinjau Obsidian. Setelah prosa jadi, hapus seluruh bagian di atas <code>=</code> beserta bullet beat mentahnya.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-left">
+        <svg class="ico xs"><use href="#ico-moon" /></svg>
+        <span><strong>No Home For A Stranger</strong> • Nod-Krai Moonlit Pipeline (Anemo → Cryo)</span>
+      </div>
+      <div class="footer-right">
+        <span class="circadian-pill" id="circadianBadge" title="Rona langit menyesuaikan jam lokal secara otomatis"><svg class="ico xs"><use href="#ico-clock" /></svg> Langit: <strong id="circadianLabel">Malam Perak</strong></span>
+        <span class="sep-dot" aria-hidden="true">Arta Heim's Desk</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODAL KONFIRMASI KUSTOM (Pengganti confirm() / alert() bawaan browser)
+       Mendukung tombol Escape & klik backdrop
+       ===================================================================== -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-box">
+      <h3 id="confirmModalTitle">Konfirmasi Tindakan</h3>
+      <p id="confirmModalMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-action="close-confirm-modal" id="confirmCancelBtn">Batal</button>
+        <button type="button" class="btn danger" id="confirmProceedBtn">Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORT JSON (Overwrite / Merge) -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" hidden>
+    <div class="modal-box">
+      <h3 id="importModalTitle"><svg class="ico"><use href="#ico-upload" /></svg> Pulihkan Backup JSON</h3>
+      <p id="importModalInfo"></p>
+      <div class="modal-choice-note">
+        <strong>Overwrite:</strong> mengganti seluruh data saat ini dengan isi backup.<br />
+        <strong>Merge:</strong> menggabungkan ceklis aktif, daftar bab Tracker, dan mengisi field lain yang kosong.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-action="close-import-modal">Batal</button>
+        <button type="button" class="btn primary" data-action="apply-import-merge">Gabungkan (Merge)</button>
+        <button type="button" class="btn danger" data-action="apply-import-overwrite">Terapkan Penuh (Overwrite)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT SCENE TRACKER -->
+  <div class="modal-backdrop" id="chapterModal" role="dialog" aria-modal="true" aria-labelledby="chapterModalTitle" hidden>
+    <div class="modal-box modal-wide">
+      <h3 id="chapterModalTitle"><svg class="ico"><use href="#ico-compass" /></svg> Tambah Target Bab / Scene</h3>
+      <form id="chapterForm" novalidate>
+        <input type="hidden" id="cfId" />
+        <div class="form-grid-2">
+          <div class="field-grp full-w-mobile">
+            <label for="cfCode">Kode Scene</label>
+            <input type="text" id="cfCode" placeholder="01-01" maxlength="16" required />
+          </div>
+          <div class="field-grp full-w-mobile">
+            <label for="cfStatus">Status</label>
+            <select id="cfStatus">
+              <option value="Beat">Beat</option>
+              <option value="Draft">Draft</option>
+              <option value="Revised">Revised</option>
+              <option value="Synced">Synced</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-grp">
+          <label for="cfTitle">Judul Singkat</label>
+          <input type="text" id="cfTitle" placeholder="Pertemuan di pelabuhan utara" maxlength="90" required />
+        </div>
+        <div class="field-grp">
+          <label for="cfMode">Mode Beat_to_Prose</label>
+          <select id="cfMode"></select>
+        </div>
+        <div class="field-grp">
+          <label for="cfNote">Catatan Singkat</label>
+          <textarea id="cfNote" rows="3" placeholder="Properti aktif, luka, atau pengait ke scene berikutnya..."></textarea>
+        </div>
+        <p class="form-error" id="chapterFormError" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" data-action="close-chapter-modal">Batal</button>
+          <button type="submit" class="btn primary">Simpan Scene</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE (Ctrl + K / Cmd + K) -->
+  <div class="modal-backdrop cmdk-backdrop" id="cmdkModal" role="dialog" aria-modal="true" aria-label="Command Palette" hidden>
+    <div class="cmdk-box">
+      <div class="cmdk-input-row">
+        <svg class="ico"><use href="#ico-search" /></svg>
+        <input type="text" id="cmdkInput" placeholder="Ketik perintah, tab, langkah ceklis, atau lore..." autocomplete="off" />
+        <button type="button" class="btn sm" data-action="close-cmdk"><kbd>Esc</kbd></button>
+      </div>
+      <div class="cmdk-list" id="cmdkList" role="listbox"></div>
+      <div class="cmdk-foot">
+        <span><kbd>↑↓</kbd> Pilih</span>
+        <span><kbd>Enter</kbd> Jalankan</span>
+        <span><kbd>Esc</kbd> Tutup</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Script Modular (berurutan: data.js sebagai single source of truth, lalu app.js) -->
+  <script src="./js/data.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
